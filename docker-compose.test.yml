@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  backend-test:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      - MONGODB_URL=mongodb://mongo-test:27017
+      - MONGODB_DB_NAME=multimedia_qa_test
+      - REDIS_URL=redis://redis-test:6379/0
+      - UPLOAD_DIR=/tmp/uploads
+      - FAISS_INDEX_PATH=/tmp/faiss_indexes
+    env_file:
+      - .env.example
+    depends_on:
+      - mongo-test
+      - redis-test
+    command: pytest --cov=app --cov-report=xml tests/ -v
+
+  mongo-test:
+    image: mongo:7
+    healthcheck:
+      test: echo "ping" | mongosh localhost:27017/test --quiet
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis-test:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
